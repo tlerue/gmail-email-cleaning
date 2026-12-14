@@ -1,0 +1,50 @@
+# Gmail Cleaning Agent
+
+Scripts Python pour nettoyer une boîte Gmail : inventaire des expéditeurs, classification par LLM (OpenRouter), désabonnement et mise à la corbeille, avec possibilité de restauration.
+
+Seuls les **en-têtes** des mails (expéditeur, sujet, lien de désabonnement) sont lus. Le corps des mails n'est jamais envoyé au LLM. Les mails sont mis en **corbeille** (récupérables 30 jours), jamais supprimés définitivement.
+
+## Prérequis
+
+- Python 3.10+
+- Un compte Google et un projet Google Cloud
+- Une clé API [OpenRouter](https://openrouter.ai) (modèles `:free` possibles)
+- **Un backup Gmail** (Google Takeout) avant toute suppression
+
+## Installation
+
+```bash
+git clone https://github.com/tlerue/gmail-email-cleaning.git
+cd gmail-email-cleaning
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install google-api-python-client google-auth-oauthlib requests
+```
+
+## Configuration Google API (une seule fois)
+
+1. https://console.cloud.google.com → créer un projet
+2. « API et services » → activer la **Gmail API**
+3. Écran de consentement OAuth → **Externe** → ajouter ton adresse dans **Utilisateurs test**
+4. Identifiants → Créer → **ID client OAuth** → Application de bureau → télécharger le JSON
+5. Renommer le fichier en `credentials.json` et le placer à la racine du projet
+
+Au premier lancement, le navigateur s'ouvre pour l'autorisation. Écran « Google n'a pas validé cette appli » : Paramètres avancés → Accéder à l'appli. En mode Test, le jeton expire au bout de 7 jours : supprimer `token.json` et relancer.
+
+## Variables d'environnement
+
+```bash
+export OPENROUTER_API_KEY="sk-or-..."
+```
+
+## Scripts
+
+Toujours lancer depuis le dossier du projet, venv activé (`source .venv/bin/activate`).
+
+### 1. `scan.py` : inventaire des expéditeurs
+
+```bash
+python scan.py
+```
+
+Analyse les mails (promotions, réseaux sociaux, notifications, mails avec lien de désabonnement) et produit `senders.csv`, trié par poids décroissant. Colonnes : `sender`, `n`, `size_mb`, `subject`, `unsub`,
